@@ -3,687 +3,1007 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>3D Hava & İHA Komuta — Kızılelma / Su-35 / TB2 / Kargu-2</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>3D Teknoloji Şehri — Dron & Savaş Uçağı Simülasyonu</title>
   <style>
-    :root {
-      --bg: #060b14;
-      --glass: rgba(8, 16, 30, 0.78);
-      --line: rgba(56, 189, 248, 0.28);
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --bad: #ef4444;
-      --txt: #e2e8f0;
-      --mut: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--txt); font-family: system-ui, -apple-system, sans-serif; }
-    #view { position: fixed; inset: 0; }
-
-    #rot-warn {
-      display: none; position: fixed; inset: 0; z-index: 999;
-      background: rgba(4, 8, 16, 0.96); align-items: center; justify-content: center;
-      flex-direction: column; gap: 10px; text-align: center; padding: 24px;
-    }
-    @media (orientation: portrait) and (max-width: 960px) { #rot-warn { display: flex; } }
-
-    .hud-top {
-      position: fixed; top: max(6px, env(safe-area-inset-top)); left: 8px; right: 8px; z-index: 30;
-      display: flex; gap: 6px; align-items: center; justify-content: space-between; pointer-events: none;
-    }
-    .row { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
-    .row::-webkit-scrollbar { display: none; }
-
-    .btn {
-      background: var(--glass); border: 1px solid var(--line); color: var(--txt);
-      padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; white-space: nowrap;
-      cursor: pointer; backdrop-filter: blur(8px);
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn.blue { background: rgba(56,189,248,0.22); border-color: var(--accent); color: #fff; }
-    .btn.green { border-color: rgba(34,197,94,0.65); color: #bbf7d0; }
-    .btn.amber { border-color: rgba(245,158,11,0.65); color: #fde68a; }
-    .btn.red { border-color: rgba(239,68,68,0.65); color: #fecaca; }
-
-    .pill {
-      background: var(--glass); border: 1px solid rgba(148,163,184,0.22);
-      border-radius: 8px; padding: 5px 8px; font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums;
-    }
-    .pill b { color: var(--accent); }
-    .pill.lock { border-color: var(--bad); color: #fecaca; }
-
-    #panel {
-      position: fixed; top: 48px; right: 8px; bottom: 8px; width: min(360px, 52vw);
-      z-index: 40; background: var(--glass); border: 1px solid var(--line); border-radius: 12px;
-      backdrop-filter: blur(12px); padding: 10px; display: none; flex-direction: column; gap: 8px;
-      overflow-y: auto; pointer-events: auto; touch-action: pan-y;
-    }
-    #panel.open { display: flex; }
-    .sec { font-size: 10px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.7px; border-bottom: 1px solid rgba(148,163,184,0.2); padding-bottom: 3px; }
-    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-    .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-    select, input { background: rgba(15,23,42,0.92); color: var(--txt); border: 1px solid var(--line); border-radius: 7px; padding: 6px; font-size: 11px; width: 100%; touch-action: manipulation; }
-
-    .mods { display: flex; flex-wrap: wrap; gap: 4px; }
-    .chip { font-size: 10px; padding: 4px 7px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.25); background: rgba(15,23,42,0.75); cursor: pointer; }
-    .chip.on { border-color: var(--ok); background: rgba(34,197,94,0.22); color: #dcfce7; }
-
-    .joy {
-      position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); width: 126px; height: 126px;
-      border-radius: 50%; border: 2px solid var(--line); background: rgba(10,18,32,0.34);
-      z-index: 25; display: flex; align-items: center; justify-content: center;
-    }
-    #joy-l { left: max(12px, env(safe-area-inset-left)); }
-    #joy-r { right: max(12px, env(safe-area-inset-right)); }
-    .knob { width: 44%; height: 44%; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7); border: 2px solid #fff; }
-
-    #radar {
-      position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-      width: 112px; height: 112px; border-radius: 50%; border: 1.5px solid var(--line);
-      background: rgba(4,12,22,0.82); z-index: 25; pointer-events: none;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
     }
 
-    .v-pad {
-      position: fixed; right: max(148px, calc(env(safe-area-inset-right) + 140px)); bottom: max(28px, env(safe-area-inset-bottom));
-      z-index: 26; display: flex; flex-direction: column; gap: 6px;
-    }
-    .v-btn { width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--glass); color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; }
-
-    #toast {
-      position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 50;
-      background: rgba(8,16,30,0.92); border: 1px solid var(--accent); padding: 6px 14px;
-      border-radius: 999px; font-size: 12px; font-weight: 700; display: none; pointer-events: none;
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070d18;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #f1f5f9;
     }
 
-    #start {
-      position: fixed; inset: 0; z-index: 90; background: radial-gradient(circle at top, #0f243d, #050912);
-      display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; padding: 20px; text-align: center;
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
     }
-    #fx { position: fixed; inset: 0; pointer-events: none; z-index: 12; opacity: 0; transition: 0.25s; }
-    .nvg { background: radial-gradient(circle, rgba(34,197,94,0.18), rgba(6,78,59,0.45)); opacity: 1 !important; }
-    .thermal { background: radial-gradient(circle, rgba(251,146,60,0.22), rgba(30,58,138,0.42)); opacity: 1 !important; }
+
+    /* Dikey Ekran Uyarısı */
+    #orientation-warning {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(7, 12, 24, 0.96);
+      backdrop-filter: blur(10px);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 16px;
+    }
+
+    .phone-icon {
+      width: 56px;
+      height: 92px;
+      border: 3px solid #38bdf8;
+      border-radius: 10px;
+      position: relative;
+      animation: rotatePhone 2s ease-in-out infinite;
+    }
+
+    .phone-icon::after {
+      content: "";
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #38bdf8;
+    }
+
+    @keyframes rotatePhone {
+      0%, 25% { transform: rotate(0deg); }
+      55%, 85% { transform: rotate(90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    @media (orientation: portrait) and (max-width: 900px) {
+      #orientation-warning { display: flex; }
+    }
+
+    /* Başlangıç Ekranı */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, rgba(14, 23, 42, 0.72), rgba(5, 10, 20, 0.94));
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 12px;
+    }
+
+    #start-screen h1 {
+      font-size: clamp(22px, 3.8vw, 38px);
+      letter-spacing: 0.8px;
+      color: #38bdf8;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+    }
+
+    #start-screen p {
+      max-width: 600px;
+      font-size: clamp(12.5px, 1.5vw, 14.5px);
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .aircraft-picker {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 4px 0;
+    }
+
+    .pick-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #e2e8f0;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pick-btn.active {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: #38bdf8;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    #start-btn {
+      margin-top: 4px;
+      padding: 12px 34px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #06121f;
+      background: linear-gradient(135deg, #38bdf8, #22d3ee);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: none;
+    }
+
+    .top-bar {
+      position: absolute;
+      top: max(8px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .telemetry-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+
+    .stat-pill {
+      background: rgba(10, 16, 30, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      backdrop-filter: blur(6px);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .stat-label { color: #94a3b8; font-size: 10px; text-transform: uppercase; }
+    .stat-val { color: #38bdf8; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .action-buttons {
+      display: flex;
+      gap: 5px;
+      pointer-events: auto;
+      flex-wrap: nowrap;
+    }
+
+    .hud-btn {
+      background: rgba(10, 16, 30, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+    }
+
+    .hud-btn:active { transform: scale(0.95); }
+
+    /* Konum / Havalimanı Etiketi */
+    #zone-banner {
+      position: absolute;
+      top: max(48px, calc(env(safe-area-inset-top) + 40px));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10, 16, 30, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    /* Nişangah & Yapay Ufuk */
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 28px;
+      height: 28px;
+      transform: translate(-50%, -50%);
+      opacity: 0.5;
+    }
+    #crosshair::before, #crosshair::after {
+      content: "";
+      position: absolute;
+      background: #38bdf8;
+    }
+    #crosshair::before { top: 13px; left: 0; width: 28px; height: 1.5px; }
+    #crosshair::after { top: 0; left: 13px; width: 1.5px; height: 28px; }
+
+    /* Uçak Seçim Menüsü (Oyun İçi) */
+    #vehicle-menu {
+      display: none;
+      position: absolute;
+      top: max(50px, calc(env(safe-area-inset-top) + 42px));
+      right: max(12px, env(safe-area-inset-right));
+      background: rgba(10, 16, 30, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px;
+      padding: 8px;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+      backdrop-filter: blur(8px);
+      z-index: 40;
+    }
+
+    #vehicle-menu button {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #f1f5f9;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    #vehicle-menu button.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.25);
+      color: #38bdf8;
+      font-weight: 700;
+    }
+
+    /* Sanal Joystickler */
+    .joystick-zone {
+      position: absolute;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      width: clamp(104px, 16vw, 138px);
+      height: clamp(104px, 16vw, 138px);
+      border-radius: 50%;
+      background: rgba(10, 16, 30, 0.34);
+      border: 2px solid rgba(56, 189, 248, 0.38);
+      backdrop-filter: blur(4px);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #joy-left { left: max(18px, env(safe-area-inset-left)); }
+    #joy-right { right: max(18px, env(safe-area-inset-right)); }
+
+    .joystick-knob {
+      width: 44%;
+      height: 44%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7);
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .joy-label {
+      position: absolute;
+      top: -20px;
+      font-size: 10.5px;
+      color: rgba(226, 232, 240, 0.85);
+      text-transform: uppercase;
+      pointer-events: none;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Sağ Alt Mini Boost / Fren Butonu (Mobil) */
+    #btn-boost {
+      position: absolute;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      right: calc(max(18px, env(safe-area-inset-right)) + clamp(114px, 17.5vw, 152px));
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(245, 158, 11, 0.25);
+      border: 2px solid rgba(251, 191, 36, 0.75);
+      color: #fde68a;
+      font-size: 10px;
+      font-weight: 800;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #btn-boost.active {
+      background: rgba(245, 158, 11, 0.65);
+      color: #0b1120;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.7);
+    }
+
+    #ring-toast {
+      position: absolute;
+      top: max(84px, calc(env(safe-area-inset-top) + 74px));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 185, 129, 0.9);
+      color: #022c22;
+      font-weight: 800;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
   </style>
 </head>
 <body>
-  <div id="rot-warn">
-    <h2>Cihazınızı Yatay Çevirin</h2>
-    <p>Mobil ve tablette en rahat kontrol için yatay (landscape) mod gerekir.</p>
+
+  <div id="canvas-container"></div>
+
+  <div id="orientation-warning">
+    <div class="phone-icon"></div>
+    <h2>Lütfen Cihazınızı Yatay Çevirin</h2>
+    <p>En akıcı kontrol ve geniş görüş açısı için yatay (landscape) ekranda oynayın.</p>
   </div>
 
-  <div id="view"></div>
-  <div id="fx"></div>
-  <div id="toast"></div>
-
-  <div id="start">
-    <h1 style="color:var(--accent);font-size:clamp(22px,4vw,38px);">3D HAVA & İHA KOMUTA</h1>
-    <p style="max-width:600px;color:var(--mut);font-size:13px;">
-      <b>Bayraktar Kızılelma</b> • <b>Su-35</b> • <b>Bayraktar TB2</b> • <b>Kargu-2</b><br/>
-      Asimetrik karşı güçler, canlı 3D gövdeler, mobil yatay ergonomi ve 20 ek sistem.
-    </p>
-    <div class="row" style="flex-wrap:wrap;justify-content:center;">
-      <span class="pill"><b>Shift</b> Yüksel</span>
-      <span class="pill"><b>V</b> Alçal</span>
-      <span class="pill"><b>WASD/Oklar</b> Yön</span>
-      <span class="pill"><b>Q/E</b> Dönüş</span>
-      <span class="pill"><b>F</b> Flare</span>
-      <span class="pill"><b>C</b> Kamera</span>
+  <div id="start-screen">
+    <h1>3D TEKNOLOJİ ŞEHRİ &amp; HAVA ÜSSÜ</h1>
+    <p>Büyütülmüş modern şehir, ışıklı gökdelenler, otoyollar, isimli havalimanları ve dron parkları arasında <strong>Dron, KAAN, Su-57</strong> veya <strong>B-2 Spirit</strong> ile uçun.</p>
+    <div class="aircraft-picker" id="start-picker">
+      <button class="pick-btn active" data-type="drone">Quadcopter Dron</button>
+      <button class="pick-btn" data-type="kaan">KAAN (TF-X)</button>
+      <button class="pick-btn" data-type="su57">Su-57 Felon</button>
+      <button class="pick-btn" data-type="b2">B-2 Spirit</button>
     </div>
-    <button class="btn blue" id="btn-start" style="padding:11px 30px;font-size:15px;">Uçuşa Başla</button>
+    <button id="start-btn">Uçuşa Başla</button>
   </div>
 
-  <div class="hud-top">
-    <div class="row">
-      <button class="btn blue" id="btn-select">✈ Uçak / Dron Seç</button>
-      <button class="btn" id="btn-cam">TPS</button>
-      <button class="btn" id="btn-flare">Flare (14)</button>
-      <span class="pill">Araç <b id="h-craft">Kızılelma</b></span>
-      <span class="pill">Hız <b id="h-spd">0</b></span>
-      <span class="pill">İrtifa <b id="h-alt">0</b></span>
-      <span class="pill">FPS <b id="h-fps">60</b></span>
-      <span class="pill" id="h-rwr">RWR <b>OK</b></span>
+  <div id="hud">
+    <div class="top-bar">
+      <div class="telemetry-group">
+        <div class="stat-pill"><span class="stat-label">Araç</span><span class="stat-val" id="val-craft">DRON</span></div>
+        <div class="stat-pill"><span class="stat-label">Hız</span><span class="stat-val" id="val-speed">0 km/s</span></div>
+        <div class="stat-pill"><span class="stat-label">İrtifa</span><span class="stat-val" id="val-alt">0 m</span></div>
+        <div class="stat-pill"><span class="stat-label">Halka</span><span class="stat-val" id="val-rings">0/12</span></div>
+      </div>
+      <div class="action-buttons">
+        <button class="hud-btn" id="btn-vehicle">Uçak Seç</button>
+        <button class="hud-btn" id="btn-cam">TPS</button>
+        <button class="hud-btn" id="btn-sound">Ses</button>
+        <button class="hud-btn" id="btn-reset">Üsse Dön</button>
+        <button class="hud-btn" id="btn-fs">Tam</button>
+      </div>
     </div>
-    <div class="row">
-      <button class="btn green" id="btn-bomb">Bombala</button>
-      <button class="btn amber" id="btn-stop-b">Bombayı Durdur</button>
-      <button class="btn amber" id="btn-hold">Filoyu Durdur</button>
-      <button class="btn red" id="btn-cease">Ateşkes</button>
-      <button class="btn" id="btn-rtb">Üsse Dön</button>
-      <button class="btn" id="btn-panel">Menü / 20+</button>
+
+    <div id="zone-banner">Konum: Merkez Dron Parkı</div>
+    <div id="ring-toast">Halka Geçildi!</div>
+    <div id="crosshair"></div>
+
+    <div id="vehicle-menu">
+      <button data-type="drone" class="active">Quadcopter Dron (Hassas)</button>
+      <button data-type="kaan">KAAN (TF-X)</button>
+      <button data-type="su57">Su-57 Felon</button>
+      <button data-type="b2">B-2 Spirit</button>
+    </div>
+
+    <div class="joystick-zone" id="joy-left">
+      <span class="joy-label">İrtifa / Dönüş</span>
+      <div class="joystick-knob" id="knob-left"></div>
+    </div>
+
+    <button id="btn-boost">TURBO</button>
+
+    <div class="joystick-zone" id="joy-right">
+      <span class="joy-label">İleri / Yatış</span>
+      <div class="joystick-knob" id="knob-right"></div>
     </div>
   </div>
-
-  <aside id="panel">
-    <div class="sec">Platform Seçimi (Benzersiz 3D Modeller)</div>
-    <div class="g2">
-      <select id="sel-craft">
-        <option value="KIZILELMA">Bayraktar Kızılelma (Stealth Jet)</option>
-        <option value="SU35">Su-35 (Çift Motor Süper Manevra)</option>
-        <option value="TB2">Bayraktar TB2 (Uzun Menzil SİHA)</option>
-        <option value="KARGU2">Kargu-2 (Taktik Döner Dron)</option>
-      </select>
-      <button class="btn blue" id="btn-switch">Uygula</button>
-    </div>
-
-    <div class="sec">İsteğe Bağlı Filo Ekleme</div>
-    <div class="g4">
-      <button class="btn" data-add="1">+1</button>
-      <button class="btn" data-add="2">+2</button>
-      <button class="btn" data-add="4">+4</button>
-      <button class="btn" data-add="8">+8</button>
-    </div>
-    <div class="g2">
-      <input id="custom-n" type="number" min="1" max="24" value="3" />
-      <button class="btn green" id="btn-add-custom">Adet Ekle</button>
-    </div>
-
-    <div class="sec">Karşı Taraf Doktrini & Hava</div>
-    <div class="g2">
-      <select id="sel-enemy">
-        <option value="BALANCED">Asimetrik Karma</option>
-        <option value="SAM_HEAVY">Ağır SAM Kalesi</option>
-        <option value="EW_JAM">Elektronik Harp (Jammer)</option>
-        <option value="INTERCEPT">Hızlı Önleyici Filo</option>
-      </select>
-      <select id="sel-sky">
-        <option value="day">Gündüz</option>
-        <option value="sunset">Gün Batımı</option>
-        <option value="night">Gece</option>
-      </select>
-    </div>
-
-    <div class="sec">Eklenen 20 Sistem & Mod</div>
-    <div class="mods" id="mods"></div>
-  </aside>
-
-  <canvas id="radar" width="160" height="160"></canvas>
-  <div class="v-pad">
-    <button class="v-btn" id="v-up">▲</button>
-    <button class="v-btn" id="v-dn">▼</button>
-  </div>
-  <div class="joy" id="joy-l"><div class="knob" id="knob-l"></div></div>
-  <div class="joy" id="joy-r"><div class="knob" id="knob-r"></div></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
-  (() => {
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x69b2e6);
-    scene.fog = new THREE.FogExp2(0x8bc2e6, 0.0012);
+    (() => {
+      // --- SAHNE & RENDERER (MOBİL OPTİMİZE) ---
+      const container = document.getElementById("canvas-container");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x7db9e8);
+      scene.fog = new THREE.FogExp2(0x8ec5ea, 0.00075);
 
-    const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.2, 2400);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-    renderer.shadowMap.enabled = true;
-    const viewEl = document.getElementById("view");
-    viewEl.appendChild(renderer.domElement);
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 2200);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.shadowMap.enabled = false; // Mobil FPS ve titremesiz görüntü için
+      container.appendChild(renderer.domElement);
 
-    renderer.domElement.addEventListener("webglcontextlost", (e) => {
-      e.preventDefault();
-      showToast("WebGL bağlamı koptu, kurtarılıyor...");
-    });
+      // --- IŞIKLANDIRMA ---
+      const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x2f4858, 0.95);
+      scene.add(hemi);
+      const sun = new THREE.DirectionalLight(0xfff4d6, 1.1);
+      sun.position.set(280, 420, 180);
+      scene.add(sun);
 
-    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x294b34, 0.95);
-    scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff6dc, 1.2);
-    sun.position.set(240, 320, 180);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    scene.add(sun);
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(2600, 2600, 24, 24).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: 0x356b3d, roughness: 0.92 })
-    );
-    ground.receiveShadow = true;
-    scene.add(ground);
-
-    const runway = new THREE.Mesh(new THREE.BoxGeometry(30, 0.4, 260), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-    runway.position.set(0, 0.2, 130);
-    scene.add(runway);
-
-    const mtn = new THREE.InstancedMesh(
-      new THREE.ConeGeometry(92, 165, 7),
-      new THREE.MeshStandardMaterial({ color: 0x4b5563, flatShading: true }),
-      32
-    );
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < 32; i++) {
-      const a = (i / 32) * Math.PI * 2;
-      const r = 450 + (i % 3) * 140;
-      dummy.position.set(Math.cos(a) * r, 78, Math.sin(a) * r - 150);
-      dummy.scale.set(0.85 + (i % 3) * 0.35, 0.7 + (i % 4) * 0.28, 0.85 + (i % 3) * 0.35);
-      dummy.updateMatrix();
-      mtn.setMatrixAt(i, dummy.matrix);
-    }
-    scene.add(mtn);
-
-    const enemyBases = [];
-    const enemyJets = [];
-    const jammerZones = [];
-    let ceasefireActive = false;
-
-    function rebuildEnemySide(doctrine = "BALANCED") {
-      enemyBases.forEach((b) => scene.remove(b.mesh));
-      enemyJets.forEach((j) => scene.remove(j.mesh));
-      jammerZones.forEach((z) => scene.remove(z.mesh));
-      enemyBases.length = enemyJets.length = jammerZones.length = 0;
-      ceasefireActive = false;
-
-      const samCount = doctrine === "SAM_HEAVY" ? 9 : 5;
-      for (let i = 0; i < samCount; i++) {
-        const g = new THREE.Group();
-        const silo = new THREE.Mesh(new THREE.CylinderGeometry(8, 12, 14, 8), new THREE.MeshStandardMaterial({ color: 0x7f1d1d }));
-        silo.position.y = 7;
-        const radar = new THREE.Mesh(new THREE.BoxGeometry(12, 2.4, 3), new THREE.MeshStandardMaterial({ color: 0xf87171 }));
-        radar.position.y = 16;
-        g.add(silo, radar);
-        g.position.set((i - samCount / 2) * 85, 0, -430 - (i % 2) * 70);
-        scene.add(g);
-        enemyBases.push({ mesh: g, radar, hp: doctrine === "SAM_HEAVY" ? 180 : 100, alive: true, range: doctrine === "SAM_HEAVY" ? 360 : 250 });
-      }
-
-      const jamCount = doctrine === "EW_JAM" ? 4 : 2;
-      for (let i = 0; i < jamCount; i++) {
-        const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 6, 48, 8), new THREE.MeshStandardMaterial({ color: 0x9333ea, emissive: 0x3b0764 }));
-        tower.position.set(-220 + i * 150, 24, -330);
-        scene.add(tower);
-        jammerZones.push({ mesh: tower, radius: 170 });
-      }
-
-      const jetCount = doctrine === "INTERCEPT" ? 8 : 4;
-      for (let i = 0; i < jetCount; i++) {
-        const m = new THREE.Mesh(new THREE.ConeGeometry(1.5, 7.5, 5).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x991b1b, metalness: 0.4 }));
-        m.position.set((i - jetCount / 2) * 65, 65, -520);
-        scene.add(m);
-        enemyJets.push({ mesh: m, phase: i * 1.1, speed: doctrine === "INTERCEPT" ? 96 : 68 });
-      }
-    }
-
-    const SPECS = {
-      KIZILELMA: { label: "Kızılelma", rcs: 0.14, accel: 94, jet: true },
-      SU35:      { label: "Su-35",     rcs: 0.48, accel: 105, jet: true },
-      TB2:       { label: "TB2",       rcs: 0.28, accel: 48, jet: false },
-      KARGU2:    { label: "Kargu-2",   rcs: 0.11, accel: 56, jet: false }
-    };
-
-    function createUniqueCraft(type) {
-      const g = new THREE.Group();
-      const matDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.55, roughness: 0.35 });
-      const matCamo = new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.45, roughness: 0.4 });
-      const matWhite = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45 });
-      const matGlow = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-
-      if (type === "KIZILELMA") {
-        const fuse = new THREE.Mesh(new THREE.ConeGeometry(1.05, 7.2, 6).rotateX(-Math.PI / 2), matDark);
-        const wing = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.16, 2.4), matDark); wing.position.z = 0.6;
-        const canard = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.1, 0.8), matWhite); canard.position.set(0, 0.1, -2.1);
-        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.8, 1.6), matDark); tail.position.set(0, 0.8, 2.6);
-        const plume = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.4, 8).rotateX(Math.PI / 2), matGlow); plume.position.z = 4.6;
-        g.add(fuse, wing, canard, tail, plume);
-      } else if (type === "SU35") {
-        const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.3, 8.2, 8).rotateX(Math.PI / 2), matCamo);
-        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.6, 8).rotateX(-Math.PI / 2), matCamo); nose.position.z = -5.3;
-        const wing = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.2, 3.2), matCamo); wing.position.z = 0.5;
-        const tL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.1, 1.8), matCamo); tL.position.set(-1.5, 1.0, 2.9);
-        const tR = tL.clone(); tR.position.x = 1.5;
-        const eL = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.1, 8).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf97316 })); eL.position.set(-0.85, 0, 4.9);
-        const eR = eL.clone(); eR.position.x = 0.85;
-        g.add(fuse, nose, wing, tL, tR, eL, eR);
-      } else if (type === "TB2") {
-        const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.48, 6.2, 8).rotateX(Math.PI / 2), matWhite);
-        const wing = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.12, 1.05), matWhite); wing.position.z = -0.3;
-        const boomL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 3.6), matWhite); boomL.position.set(-1.8, 0, 1.7);
-        const boomR = boomL.clone(); boomR.position.x = 1.8;
-        const prop = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 0.16), matDark); prop.position.set(0, 0, 3.35);
-        g.add(fuse, wing, boomL, boomR, prop);
-        g.userData.prop = prop;
-      } else {
-        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.7, 1.1, 8), matDark);
-        const cam = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 8), matGlow); cam.position.set(0, -0.1, -0.85);
-        const props = [];
-        [[-1.35, -1.35], [1.35, -1.35], [-1.35, 1.35], [1.35, 1.35]].forEach(([x, z]) => {
-          const arm = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.16), matDark);
-          arm.position.set(x * 0.5, 0.1, z * 0.5); arm.rotation.y = Math.atan2(x, z);
-          const rotor = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.14), matGlow); rotor.position.set(x, 0.25, z);
-          g.add(arm, rotor); props.push(rotor);
-        });
-        g.add(core, cam);
-        g.userData.props = props;
-      }
-      g.scale.setScalar(type === "KARGU2" ? 1.15 : 0.65);
-      return g;
-    }
-
-    let activeType = "KIZILELMA";
-    let player = createUniqueCraft(activeType);
-    player.position.set(0, 6, 130);
-    scene.add(player);
-
-    const vel = new THREE.Vector3();
-    let yaw = 0, pitch = 0, roll = 0;
-    let camMode = "TPS";
-    let running = false;
-    let flares = 14;
-    let lockTimer = 0;
-    let jammed = false;
-
-    const fleet = [];
-    const munitions = [];
-    const bursts = [];
-
-    function spawnFleet(count, forcedType = null) {
-      const order = ["KIZILELMA", "SU35", "TB2", "KARGU2"];
-      for (let i = 0; i < count; i++) {
-        const t = forcedType || order[(fleet.length + i) % order.length];
-        const mesh = createUniqueCraft(t);
-        mesh.position.set(-50 + (fleet.length % 10) * 12, 24 + (fleet.length % 3) * 8, 125);
-        scene.add(mesh);
-        fleet.push({ type: t, mesh, state: "PATROL", timer: i * 0.9 });
-      }
-      showToast(`${count} adet eklendi (Filo: ${fleet.length})`);
-    }
-
-    const EXTRA_20 = [
-      "Gece Görüş (NVG)", "Termal Filtre", "Halı Bombalama", "Sınır Sızma", "Konfeti Salvo",
-      "Dron Dansı", "Muhabir Kamera", "Paraşüt İkmal", "Lazer İşaretçi", "Ağır Çekim",
-      "Oto-İrtifa", "Kanat İzi", "Kuyruk Kodu", "Eko Ses", "Süper İniş",
-      "Kalkan Balonu", "Rüzgar Kırıcı", "Hızlı İkmal", "Başarım Rozeti", "Oto FPS Koruması"
-    ];
-    const mods = new Set(["Oto FPS Koruması"]);
-    const modsWrap = document.getElementById("mods");
-    EXTRA_20.forEach((name) => {
-      const chip = document.createElement("span");
-      chip.className = "chip" + (mods.has(name) ? " on" : "");
-      chip.textContent = name;
-      chip.onclick = () => {
-        if (mods.has(name)) { mods.delete(name); chip.classList.remove("on"); }
-        else { mods.add(name); chip.classList.add("on"); }
-        syncFx();
-      };
-      modsWrap.appendChild(chip);
-    });
-
-    function syncFx() {
-      const fx = document.getElementById("fx");
-      fx.className = "";
-      if (mods.has("Gece Görüş (NVG)")) fx.classList.add("nvg");
-      else if (mods.has("Termal Filtre")) fx.classList.add("thermal");
-    }
-
-    let toastT = null;
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg; el.style.display = "block";
-      clearTimeout(toastT); toastT = setTimeout(() => { el.style.display = "none"; }, 2000);
-    }
-
-    function updateFlareLabel() {
-      document.getElementById("btn-flare").textContent = `Flare (${flares})`;
-    }
-
-    const keys = {};
-    let vHold = 0;
-    addEventListener("keydown", (e) => {
-      keys[e.code] = true;
-      if (e.code === "KeyC") { camMode = camMode === "TPS" ? "FPV" : "TPS"; document.getElementById("btn-cam").textContent = camMode; }
-      if (e.code === "KeyF") launchFlare();
-      if (e.code === "KeyR") { player.position.set(0, 6, 130); vel.set(0, 0, 0); yaw = pitch = roll = 0; }
-    });
-    addEventListener("keyup", (e) => { keys[e.code] = false; });
-
-    function bindJoy(id, kId) {
-      const el = document.getElementById(id), knob = document.getElementById(kId);
-      const st = { x: 0, y: 0, active: false, pid: null };
-      const move = (cx, cy) => {
-        const r = el.getBoundingClientRect(), maxR = r.width * 0.36;
-        let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-        const d = Math.hypot(dx, dy);
-        if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
-        knob.style.transform = `translate(${dx}px,${dy}px)`;
-        st.x = dx / maxR; st.y = dy / maxR;
-      };
-      el.addEventListener("pointerdown", (e) => { st.active = true; st.pid = e.pointerId; el.setPointerCapture(e.pointerId); move(e.clientX, e.clientY); });
-      el.addEventListener("pointermove", (e) => { if (st.active && e.pointerId === st.pid) move(e.clientX, e.clientY); });
-      const end = () => { st.active = false; st.pid = null; st.x = st.y = 0; knob.style.transform = "translate(0,0)"; };
-      el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
-      return st;
-    }
-    const joyL = bindJoy("joy-l", "knob-l"), joyR = bindJoy("joy-r", "knob-r");
-
-    const bindHold = (id, val) => {
-      const el = document.getElementById(id);
-      el.onpointerdown = () => { vHold = val; };
-      el.onpointerup = el.onpointercancel = () => { vHold = 0; };
-    };
-    bindHold("v-up", 1); bindHold("v-dn", -1);
-
-    function launchFlare() {
-      if (flares <= 0) return showToast("Flare tükendi");
-      flares--;
-      updateFlareLabel();
-      lockTimer = 0;
-      const m = new THREE.Mesh(new THREE.SphereGeometry(1.1, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
-      m.position.copy(player.position); scene.add(m);
-      munitions.push({ mesh: m, vel: new THREE.Vector3((Math.random() - 0.5) * 18, -5, (Math.random() - 0.5) * 18), flare: true, confetti: false, ttl: 2.2 });
-      showToast(`Flare bırakıldı (${flares})`);
-    }
-
-    function dropMunition(pos, confetti = false) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.7, 2.4, 6), new THREE.MeshBasicMaterial({ color: confetti ? 0xf472b6 : 0xf97316 }));
-      m.position.copy(pos); scene.add(m);
-      munitions.push({ mesh: m, vel: new THREE.Vector3(0, -16, -24), flare: false, confetti, ttl: 5.5 });
-    }
-
-    function spawnBurst(pos, confetti = false) {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(1, 3.2, 16).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: confetti ? 0xf472b6 : 0xfb923c, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      // --- DEVASA HARİTA (2400 x 2400) ---
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(2400, 2400),
+        new THREE.MeshLambertMaterial({ color: 0x2d4a3a })
       );
-      ring.position.set(pos.x, 1.2, pos.z);
-      scene.add(ring);
-      bursts.push({ mesh: ring, ttl: 0.7 });
-    }
+      ground.rotation.x = -Math.PI / 2;
+      scene.add(ground);
 
-    document.getElementById("btn-start").onclick = () => {
-      document.getElementById("start").style.display = "none";
-      running = true;
-      rebuildEnemySide("BALANCED");
-      spawnFleet(4);
-      updateFlareLabel();
-    };
-    document.getElementById("btn-panel").onclick = () => document.getElementById("panel").classList.toggle("open");
-    document.getElementById("btn-select").onclick = () => document.getElementById("panel").classList.add("open");
-    document.getElementById("btn-switch").onclick = () => {
-      const pos = player.position.clone();
-      scene.remove(player);
-      activeType = document.getElementById("sel-craft").value;
-      player = createUniqueCraft(activeType);
-      player.position.copy(pos);
+      // Otoyol / Bulvar Ağı
+      const roadMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+      const laneMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 });
+      for (let i = -2; i <= 2; i++) {
+        const rx = new THREE.Mesh(new THREE.PlaneGeometry(2200, 18), roadMat);
+        rx.rotation.x = -Math.PI / 2;
+        rx.position.set(0, 0.08, i * 240);
+        scene.add(rx);
+
+        const rz = new THREE.Mesh(new THREE.PlaneGeometry(18, 2200), roadMat);
+        rz.rotation.x = -Math.PI / 2;
+        rz.position.set(i * 240, 0.08, 0);
+        scene.add(rz);
+
+        const lx = new THREE.Mesh(new THREE.PlaneGeometry(2200, 0.6), laneMat);
+        lx.rotation.x = -Math.PI / 2;
+        lx.position.set(0, 0.11, i * 240);
+        scene.add(lx);
+
+        const lz = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 2200), laneMat);
+        lz.rotation.x = -Math.PI / 2;
+        lz.position.set(i * 240, 0.11, 0);
+        scene.add(lz);
+      }
+
+      // --- 3D İSİM TABELASI OLUŞTURUCU ---
+      function makeLabelSprite(text, color = "#38bdf8", scaleX = 55) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 96;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "rgba(7, 15, 30, 0.78)";
+        ctx.fillRect(4, 10, 504, 76);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 10, 504, 76);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 34px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, 256, 48);
+        const tex = new THREE.CanvasTexture(canvas);
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+        sprite.scale.set(scaleX, scaleX * (96 / 512), 1);
+        return sprite;
+      }
+
+      // --- HAVALİMANLARI & DRON PARK ALANLARI ---
+      const zones = [
+        { name: "Merkez Dron Parkı", x: 0, z: 0, r: 28, type: "helipad", color: "#38bdf8" },
+        { name: "Kuzey Teknoloji Havalimanı", x: 0, z: -480, r: 120, type: "airport", color: "#facc15", rot: 0 },
+        { name: "Doğu Savunma Üssü", x: 520, z: 120, r: 130, type: "airport", color: "#f43f5e", rot: Math.PI / 2 },
+        { name: "Batı Kargo & Test Pisti", x: -540, z: -180, r: 120, type: "airport", color: "#22c55e", rot: Math.PI / 4 },
+        { name: "SkyPort Dron Parkı", x: 260, z: -260, r: 30, type: "helipad", color: "#a855f7" },
+        { name: "Gölkenarı Dron İstasyonu", x: -320, z: 340, r: 30, type: "helipad", color: "#22d3ee" },
+        { name: "Güney İHA Merkezi", x: 180, z: 520, r: 34, type: "helipad", color: "#fb923c" }
+      ];
+
+      zones.forEach((z) => {
+        const g = new THREE.Group();
+        g.position.set(z.x, 0, z.z);
+        if (z.type === "helipad") {
+          const pad = new THREE.Mesh(
+            new THREE.CylinderGeometry(16, 17.5, 0.4, 32),
+            new THREE.MeshLambertMaterial({ color: 0x0f172a })
+          );
+          pad.position.y = 0.2;
+          g.add(pad);
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(12.5, 13.8, 32),
+            new THREE.MeshBasicMaterial({ color: z.color, side: THREE.DoubleSide })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.y = 0.45;
+          g.add(ring);
+          const lbl = makeLabelSprite(z.name, z.color, 46);
+          lbl.position.y = 18;
+          g.add(lbl);
+        } else {
+          g.rotation.y = z.rot || 0;
+          const runway = new THREE.Mesh(
+            new THREE.PlaneGeometry(34, 260),
+            new THREE.MeshBasicMaterial({ color: 0x111827 })
+          );
+          runway.rotation.x = -Math.PI / 2;
+          runway.position.y = 0.22;
+          g.add(runway);
+          for (let d = -100; d <= 100; d += 25) {
+            const stripe = new THREE.Mesh(
+              new THREE.PlaneGeometry(1.4, 12),
+              new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+            );
+            stripe.rotation.x = -Math.PI / 2;
+            stripe.position.set(0, 0.26, d);
+            g.add(stripe);
+          }
+          // Kontrol Kulesi
+          const tower = new THREE.Mesh(
+            new THREE.CylinderGeometry(4, 5.5, 42, 8),
+            new THREE.MeshLambertMaterial({ color: 0x334155 })
+          );
+          tower.position.set(28, 21, -20);
+          g.add(tower);
+          const cabin = new THREE.Mesh(
+            new THREE.CylinderGeometry(7.5, 6, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.75 })
+          );
+          cabin.position.set(28, 44, -20);
+          g.add(cabin);
+          const lbl = makeLabelSprite(z.name, z.color, 72);
+          lbl.position.set(0, 58, 0);
+          g.add(lbl);
+        }
+        scene.add(g);
+      });
+
+      // --- TEKNOLOJİK ŞEHİR BİNALARI ---
+      const buildings = [];
+      const bldgMats = [
+        new THREE.MeshLambertMaterial({ color: 0x1e293b }),
+        new THREE.MeshLambertMaterial({ color: 0x334155 }),
+        new THREE.MeshLambertMaterial({ color: 0x0f172a }),
+        new THREE.MeshLambertMaterial({ color: 0x263849 })
+      ];
+      const neonColors = [0x38bdf8, 0x22d3ee, 0xa855f7, 0x34d399];
+
+      for (let i = 0; i < 160; i++) {
+        const x = (Math.random() - 0.5) * 1650;
+        const z = (Math.random() - 0.5) * 1650;
+        // Havalimanları ve yolları boş bırak
+        let blocked = false;
+        for (const zn of zones) {
+          if (Math.hypot(x - zn.x, z - zn.z) < zn.r + 22) { blocked = true; break; }
+        }
+        if (Math.abs(x % 240) < 28 || Math.abs(z % 240) < 28) blocked = true;
+        if (blocked) continue;
+
+        const w = 16 + Math.random() * 24;
+        const d = 16 + Math.random() * 24;
+        const distCenter = Math.hypot(x, z);
+        const h = (distCenter < 480 ? 35 : 18) + Math.random() * (distCenter < 480 ? 115 : 55);
+
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          bldgMats[i % bldgMats.length]
+        );
+        mesh.position.set(x, h / 2, z);
+        scene.add(mesh);
+
+        // Teknolojik çatı neon şeridi
+        if (h > 45) {
+          const trim = new THREE.Mesh(
+            new THREE.BoxGeometry(w + 0.5, 1.4, d + 0.5),
+            new THREE.MeshBasicMaterial({ color: neonColors[i % neonColors.length] })
+          );
+          trim.position.set(x, h - 1.2, z);
+          scene.add(trim);
+        }
+        buildings.push({ x, z, hw: w / 2, hd: d / 2, h });
+      }
+
+      // Göl
+      const lake = new THREE.Mesh(
+        new THREE.CircleGeometry(140, 36),
+        new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.78 })
+      );
+      lake.rotation.x = -Math.PI / 2;
+      lake.position.set(-420, 0.14, 380);
+      scene.add(lake);
+
+      // Yarış Halkaları
+      const ringCoords = [
+        [0, 18, -80], [90, 26, -180], [220, 35, -240], [320, 42, -120],
+        [450, 36, 60], [300, 28, 220], [160, 22, 340], [-60, 26, 260],
+        [-240, 32, 180], [-360, 38, -20], [-280, 44, -220], [-120, 30, -340]
+      ];
+      const rings = ringCoords.map(([x, y, z], i) => {
+        const m = new THREE.Mesh(
+          new THREE.TorusGeometry(8.5, 0.65, 10, 28),
+          new THREE.MeshBasicMaterial({ color: i === 0 ? 0x22d3ee : 0xf43f5e })
+        );
+        m.position.set(x, y, z);
+        scene.add(m);
+        return { mesh: m, passed: false };
+      });
+
+      // --- ARAÇ MODELLERİ ---
+      const craftSpecs = {
+        drone: { name: "DRON", maxSpeed: 38, accel: 34, turnRate: 2.3, climbRate: 22, camDist: 8.5, camY: 3.1, drag: 0.24 },
+        kaan:  { name: "KAAN", maxSpeed: 88, accel: 58, turnRate: 1.75, climbRate: 30, camDist: 14, camY: 4.5, drag: 0.45 },
+        su57:  { name: "SU-57", maxSpeed: 94, accel: 62, turnRate: 1.9, climbRate: 32, camDist: 14.5, camY: 4.6, drag: 0.46 },
+        b2:    { name: "B-2", maxSpeed: 76, accel: 42, turnRate: 1.25, climbRate: 24, camDist: 18, camY: 5.5, drag: 0.50 }
+      };
+
+      const rotors = [];
+      function buildDrone() {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.32, 1.5), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
+        g.add(body);
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+        nose.position.set(0, 0.05, -0.78);
+        g.add(nose);
+        [[-1.1, 0.1, -0.95], [1.1, 0.1, -0.95], [-1.1, 0.1, 0.95], [1.1, 0.1, 0.95]].forEach(([x, y, z]) => {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 0.14), new THREE.MeshLambertMaterial({ color: 0x475569 }));
+          arm.position.set(x * 0.5, 0, z * 0.5);
+          arm.rotation.y = Math.atan2(x, z);
+          g.add(arm);
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.02, 0.11), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
+          blade.position.set(x, y + 0.14, z);
+          g.add(blade);
+          rotors.push(blade);
+        });
+        return g;
+      }
+
+      function buildKAAN() {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+        const dark = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+        const fus = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 6.2), mat);
+        g.add(fus);
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.6, 6), mat);
+        nose.rotation.x = -Math.PI / 2;
+        nose.position.z = -4.2;
+        g.add(nose);
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 2.2), new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.7 }));
+        canopy.position.set(0, 0.48, -1.6);
+        g.add(canopy);
+        // Ana Kanatlar (trapezoid stealth görünüm)
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.12, 2.6), mat);
+        wing.position.set(0, 0, 0.6);
+        g.add(wing);
+        // Eğik Çift Dikey Kuyruk
+        [-0.9, 0.9].forEach((sx) => {
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 1.6), dark);
+          fin.position.set(sx, 0.85, 2.5);
+          fin.rotation.z = sx > 0 ? -0.32 : 0.32;
+          g.add(fin);
+        });
+        // Çift Motor Nozulu
+        [-0.48, 0.48].forEach((ex) => {
+          const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.4, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+          glow.rotation.x = Math.PI / 2;
+          glow.position.set(ex, 0, 3.25);
+          g.add(glow);
+        });
+        return g;
+      }
+
+      function buildSu57() {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+        const accent = new THREE.MeshLambertMaterial({ color: 0x0ea5e9 });
+        const fus = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.52, 6.4), mat);
+        g.add(fus);
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.8, 6), accent);
+        nose.rotation.x = -Math.PI / 2;
+        nose.position.z = -4.5;
+        g.add(nose);
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.52, 2.1), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.68 }));
+        canopy.position.set(0, 0.44, -1.7);
+        g.add(canopy);
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.1, 2.8), mat);
+        wing.position.set(0, 0, 0.4);
+        g.add(wing);
+        [-1.35, 1.35].forEach((sx) => {
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.45, 1.5), accent);
+          fin.position.set(sx, 0.78, 2.7);
+          fin.rotation.z = sx > 0 ? -0.45 : 0.45;
+          g.add(fin);
+        });
+        [-0.75, 0.75].forEach((ex) => {
+          const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.45, 10), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+          glow.rotation.x = Math.PI / 2;
+          glow.position.set(ex, 0, 3.35);
+          g.add(glow);
+        });
+        return g;
+      }
+
+      function buildB2() {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshLambertMaterial({ color: 0x111827 });
+        // Uçan kanat geometrisi
+        const shape = new THREE.Shape();
+        shape.moveTo(0, -3.2);
+        shape.lineTo(7.4, 2.4);
+        shape.lineTo(4.2, 2.9);
+        shape.lineTo(2.4, 1.8);
+        shape.lineTo(0, 3.0);
+        shape.lineTo(-2.4, 1.8);
+        shape.lineTo(-4.2, 2.9);
+        shape.lineTo(-7.4, 2.4);
+        shape.closePath();
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.45, bevelEnabled: false });
+        geo.rotateX(Math.PI / 2);
+        const wing = new THREE.Mesh(geo, mat);
+        wing.position.y = 0.22;
+        g.add(wing);
+        const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.42, 1.6), new THREE.MeshBasicMaterial({ color: 0x334155 }));
+        cockpit.position.set(0, 0.38, -1.2);
+        g.add(cockpit);
+        return g;
+      }
+
+      const craftModels = {
+        drone: buildDrone(),
+        kaan: buildKAAN(),
+        su57: buildSu57(),
+        b2: buildB2()
+      };
+
+      const player = new THREE.Group();
+      Object.values(craftModels).forEach((m) => player.add(m));
+      player.position.set(0, 1.2, 0);
       scene.add(player);
-      document.getElementById("h-craft").textContent = SPECS[activeType].label;
-      showToast(`${SPECS[activeType].label} aktif`);
-    };
-    document.querySelectorAll("[data-add]").forEach((b) => { b.onclick = () => spawnFleet(Number(b.dataset.add)); });
-    document.getElementById("btn-add-custom").onclick = () => {
-      const n = Math.max(1, Math.min(24, Number(document.getElementById("custom-n").value) || 1));
-      spawnFleet(n);
-    };
-    document.getElementById("btn-bomb").onclick = () => { ceasefireActive = false; fleet.forEach((f) => { f.state = "BOMBARD"; }); showToast("Karşı tarafa bombardıman başladı"); };
-    document.getElementById("btn-stop-b").onclick = () => { fleet.forEach((f) => { if (f.state === "BOMBARD") f.state = "PATROL"; }); showToast("Bombardıman durduruldu"); };
-    document.getElementById("btn-hold").onclick = () => { fleet.forEach((f) => { f.state = "HOLD"; }); showToast("Filo havada beklemede"); };
-    document.getElementById("btn-cease").onclick = () => { ceasefireActive = true; lockTimer = 0; fleet.forEach((f) => { f.state = "PATROL"; }); showToast("Ateşkes uygulandı"); };
-    document.getElementById("btn-rtb").onclick = () => { fleet.forEach((f) => { f.state = "RTB"; }); showToast("Üsse dönüş başlatıldı"); };
-    document.getElementById("btn-flare").onclick = launchFlare;
-    document.getElementById("sel-enemy").onchange = (e) => { rebuildEnemySide(e.target.value); showToast("Karşı taraf doktrini güncellendi"); };
-    document.getElementById("sel-sky").onchange = (e) => {
-      const v = e.target.value;
-      if (v === "night") { scene.background.setHex(0x070d1d); scene.fog.color.setHex(0x0c162b); sun.intensity = 0.25; }
-      else if (v === "sunset") { scene.background.setHex(0xe07a5f); scene.fog.color.setHex(0xc97b63); sun.intensity = 0.9; }
-      else { scene.background.setHex(0x69b2e6); scene.fog.color.setHex(0x8bc2e6); sun.intensity = 1.2; }
-    };
 
-    const rCtx = document.getElementById("radar").getContext("2d");
-    function drawRadar() {
-      rCtx.clearRect(0, 0, 160, 160);
-      rCtx.strokeStyle = jammed ? "rgba(168,85,247,0.75)" : "rgba(56,189,248,0.45)";
-      rCtx.beginPath(); rCtx.arc(80, 80, 74, 0, Math.PI * 2); rCtx.stroke();
-      rCtx.fillStyle = "#22c55e"; rCtx.fillRect(78, 78, 4, 4);
-      const sc = 0.1;
-      fleet.forEach((f) => {
-        rCtx.fillStyle = "#38bdf8";
-        rCtx.fillRect(80 + (f.mesh.position.x - player.position.x) * sc - 2, 80 + (f.mesh.position.z - player.position.z) * sc - 2, 4, 4);
-      });
-      enemyBases.forEach((b) => {
-        if (!b.alive) return;
-        rCtx.fillStyle = "#ef4444";
-        rCtx.fillRect(80 + (b.mesh.position.x - player.position.x) * sc - 2.5, 80 + (b.mesh.position.z - player.position.z) * sc - 2.5, 5, 5);
-      });
-    }
+      let currentType = "drone";
+      function setVehicle(type) {
+        currentType = type;
+        Object.entries(craftModels).forEach(([k, m]) => { m.visible = (k === type); });
+        document.getElementById("val-craft").textContent = craftSpecs[type].name;
+        document.querySelectorAll("#start-picker .pick-btn, #vehicle-menu button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.type === type);
+        });
+      }
+      setVehicle("drone");
 
-    const clock = new THREE.Clock();
-    let frames = 0, accum = 0;
-    const fwd = new THREE.Vector3(), right = new THREE.Vector3();
-
-    function animate() {
-      requestAnimationFrame(animate);
-      const rawDt = Math.min(clock.getDelta(), 0.033);
-      const dt = mods.has("Ağır Çekim") ? rawDt * 0.35 : rawDt;
-
-      frames++; accum += rawDt;
-      if (accum >= 0.6) {
-        const fps = Math.round(frames / accum);
-        document.getElementById("h-fps").textContent = fps;
-        frames = accum = 0;
-        if (mods.has("Oto FPS Koruması") && fps < 38) renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.85));
+      // --- SES SENTEZİ ---
+      let audioCtx = null, osc = null, gain = null, soundOn = true;
+      function initAudio() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        osc = audioCtx.createOscillator();
+        gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = 70;
+        gain.gain.value = 0;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
       }
 
-      if (running) {
-        const spec = SPECS[activeType];
-        const rawClimb = (keys["ShiftLeft"] || keys["ShiftRight"] ? 1 : 0) - (keys["KeyV"] ? 1 : 0) + vHold - joyL.y;
-        const climb = THREE.MathUtils.clamp(rawClimb, -1, 1);
-        const yawIn = THREE.MathUtils.clamp((keys["KeyQ"] ? 1 : 0) - (keys["KeyE"] ? 1 : 0) - joyL.x, -1, 1);
-        const fwdIn = THREE.MathUtils.clamp((keys["KeyW"] || keys["ArrowUp"] ? 1 : 0) - (keys["KeyS"] || keys["ArrowDown"] ? 1 : 0) - joyR.y, -1, 1);
-        const strIn = THREE.MathUtils.clamp((keys["KeyD"] || keys["ArrowRight"] ? 1 : 0) - (keys["KeyA"] || keys["ArrowLeft"] ? 1 : 0) + joyR.x, -1, 1);
+      // --- KONTROLLER ---
+      const keys = {};
+      window.addEventListener("keydown", (e) => {
+        keys[e.code] = true;
+        if (e.code === "KeyC") toggleCam();
+        if (e.code === "KeyR") resetPos();
+      });
+      window.addEventListener("keyup", (e) => { keys[e.code] = false; });
 
-        yaw += yawIn * 1.9 * dt;
-        pitch = THREE.MathUtils.lerp(pitch, -fwdIn * 0.32, 7 * dt);
-        roll = THREE.MathUtils.lerp(roll, -strIn * 0.32, 7 * dt);
+      function createJoy(zoneId, knobId) {
+        const zone = document.getElementById(zoneId);
+        const knob = document.getElementById(knobId);
+        const st = { x: 0, y: 0, active: false, id: null };
+        const update = (cx, cy) => {
+          const r = zone.getBoundingClientRect();
+          const mx = r.left + r.width / 2, my = r.top + r.height / 2, max = r.width * 0.36;
+          let dx = cx - mx, dy = cy - my;
+          const d = Math.hypot(dx, dy);
+          if (d > max) { dx = (dx / d) * max; dy = (dy / d) * max; }
+          knob.style.transform = `translate(${dx}px, ${dy}px)`;
+          st.x = dx / max; st.y = dy / max;
+        };
+        const end = () => { st.active = false; st.id = null; st.x = 0; st.y = 0; knob.style.transform = "translate(0,0)"; };
+        zone.addEventListener("pointerdown", (e) => { st.active = true; st.id = e.pointerId; zone.setPointerCapture(e.pointerId); update(e.clientX, e.clientY); });
+        zone.addEventListener("pointermove", (e) => { if (st.active && e.pointerId === st.id) update(e.clientX, e.clientY); });
+        zone.addEventListener("pointerup", end);
+        zone.addEventListener("pointercancel", end);
+        return st;
+      }
+      const joyL = createJoy("joy-left", "knob-left");
+      const joyR = createJoy("joy-right", "knob-right");
 
-        fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
-        right.set(Math.cos(yaw), 0, -Math.sin(yaw));
-        vel.addScaledVector(fwd, fwdIn * spec.accel * dt);
-        vel.addScaledVector(right, strIn * spec.accel * dt);
-        vel.y += (climb * 38 - (spec.jet ? 2.2 : 0)) * dt;
-        vel.multiplyScalar(Math.exp(-1.5 * dt));
+      let boostHeld = false;
+      const btnBoost = document.getElementById("btn-boost");
+      btnBoost.addEventListener("pointerdown", (e) => { e.preventDefault(); boostHeld = true; btnBoost.classList.add("active"); });
+      btnBoost.addEventListener("pointerup", () => { boostHeld = false; btnBoost.classList.remove("active"); });
+      btnBoost.addEventListener("pointercancel", () => { boostHeld = false; btnBoost.classList.remove("active"); });
 
-        player.position.addScaledVector(vel, dt);
-        if (player.position.y < 1.5) { player.position.y = 1.5; if (vel.y < 0) vel.y = 0; }
-        player.rotation.order = "YXZ";
-        player.rotation.set(pitch, yaw, roll);
-        if (player.userData.prop) player.userData.prop.rotation.z += dt * 32;
-        if (player.userData.props) player.userData.props.forEach((p, i) => { p.rotation.y += (i % 2 ? 1 : -1) * dt * 36; });
+      // UI Olayları
+      const vel = new THREE.Vector3();
+      let yaw = 0, pitch = 0, roll = 0, camMode = "TPS", running = false, ringCount = 0;
+      const smoothCamPos = new THREE.Vector3(0, 5, 12);
+      const smoothLookAt = new THREE.Vector3(0, 1.5, 0);
 
-        fleet.forEach((f, i) => {
-          f.timer += dt;
-          if (f.mesh.userData.prop) f.mesh.userData.prop.rotation.z += dt * 30;
-          if (f.state === "HOLD") { f.mesh.position.y += Math.sin(f.timer * 2) * 0.03; return; }
-          let tgt;
-          if (f.state === "RTB") tgt = new THREE.Vector3(0, 8, 130);
-          else if (f.state === "BOMBARD" && !ceasefireActive) {
-            const alive = enemyBases.filter((b) => b.alive);
-            const b = alive[i % Math.max(1, alive.length)];
-            tgt = b ? new THREE.Vector3(b.mesh.position.x, 55, b.mesh.position.z + 50) : new THREE.Vector3(0, 70, -450);
-            if (b && f.mesh.position.distanceTo(b.mesh.position) < 110 && f.timer > 1.4) {
-              f.timer = 0;
-              dropMunition(f.mesh.position, mods.has("Konfeti Salvo"));
-            }
-          } else {
-            const a = f.timer * 0.25 + i * 0.8;
-            tgt = new THREE.Vector3(Math.cos(a) * 230, 52 + (i % 3) * 14, Math.sin(a) * 170 - 60);
-          }
-          const dir = tgt.clone().sub(f.mesh.position);
-          if (dir.length() > 2) {
-            dir.normalize();
-            f.mesh.position.addScaledVector(dir, (SPECS[f.type]?.accel || 65) * 0.9 * dt);
-            f.mesh.lookAt(tgt);
-            f.mesh.rotateY(Math.PI);
-          }
-        });
+      function toggleCam() { camMode = camMode === "TPS" ? "FPV" : "TPS"; document.getElementById("btn-cam").textContent = camMode; }
+      function resetPos() { player.position.set(0, 1.2, 0); vel.set(0, 0, 0); yaw = 0; pitch = 0; roll = 0; }
 
-        jammed = jammerZones.some((z) => z.mesh.position.distanceTo(player.position) < z.radius);
-        let lockedNow = false;
-        enemyBases.forEach((b) => {
-          if (!b.alive) return;
-          b.radar.rotation.y += dt * 1.5;
-          if (!ceasefireActive && !jammed && b.mesh.position.distanceTo(player.position) < b.range && spec.rcs > 0.16) {
-            lockedNow = true;
-          }
-        });
-        if (lockedNow) lockTimer = Math.max(lockTimer, 0.35);
-        else lockTimer = Math.max(0, lockTimer - dt);
+      document.getElementById("btn-cam").addEventListener("click", toggleCam);
+      document.getElementById("btn-reset").addEventListener("click", resetPos);
+      document.getElementById("btn-sound").addEventListener("click", (e) => {
+        soundOn = !soundOn; e.target.textContent = soundOn ? "Ses" : "Sessiz";
+        if (gain && !soundOn) gain.gain.value = 0;
+      });
+      document.getElementById("btn-fs").addEventListener("click", () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      });
 
-        const rwrEl = document.getElementById("h-rwr");
-        if (lockTimer > 0) { rwrEl.classList.add("lock"); rwrEl.innerHTML = "RWR <b>LOCK</b>"; }
-        else { rwrEl.classList.remove("lock"); rwrEl.innerHTML = jammed ? "RWR <b>JAM</b>" : "RWR <b>OK</b>"; }
+      const vMenu = document.getElementById("vehicle-menu");
+      document.getElementById("btn-vehicle").addEventListener("click", () => {
+        vMenu.style.display = vMenu.style.display === "flex" ? "none" : "flex";
+      });
+      document.querySelectorAll("#start-picker .pick-btn").forEach((b) => {
+        b.addEventListener("click", () => setVehicle(b.dataset.type));
+      });
+      document.querySelectorAll("#vehicle-menu button").forEach((b) => {
+        b.addEventListener("click", () => { setVehicle(b.dataset.type); vMenu.style.display = "none"; });
+      });
 
-        enemyJets.forEach((j, i) => {
-          j.phase += dt * 0.35;
-          const nx = Math.sin(j.phase) * 320, ny = 72 + (i % 3) * 12, nz = -480 + Math.cos(j.phase) * 140;
-          j.mesh.position.set(nx, ny, nz);
-          j.mesh.lookAt(Math.sin(j.phase + 0.2) * 320, ny, -480 + Math.cos(j.phase + 0.2) * 140);
-          j.mesh.rotateY(Math.PI);
-        });
+      document.getElementById("start-btn").addEventListener("click", () => {
+        initAudio();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("hud").style.display = "block";
+        running = true;
+      });
 
-        for (let i = munitions.length - 1; i >= 0; i--) {
-          const m = munitions[i];
-          m.ttl -= dt;
-          m.mesh.position.addScaledVector(m.vel, dt);
-          if (!m.flare && m.mesh.position.y <= 1) {
-            spawnBurst(m.mesh.position, m.confetti);
-            enemyBases.forEach((b) => {
-              if (b.alive && b.mesh.position.distanceTo(m.mesh.position) < 46) {
-                b.hp -= m.confetti ? 10 : 55;
-                if (b.hp <= 0) { b.alive = false; b.mesh.visible = false; showToast("Düşman bataryası imha edildi"); }
+      // --- ANA DÖNGÜ (TİTREMESİZ FİZİK) ---
+      const clock = new THREE.Clock();
+      const fwd = new THREE.Vector3();
+      const rgt = new THREE.Vector3();
+      const targetCam = new THREE.Vector3();
+      const targetLook = new THREE.Vector3();
+      const toast = document.getElementById("ring-toast");
+      const zoneBanner = document.getElementById("zone-banner");
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.033);
+        const spec = craftSpecs[currentType];
+
+        if (running) {
+          const boost = (boostHeld || keys["ShiftLeft"] && keys["KeyW"]) ? 1.45 : 1.0;
+          const thr = (keys["Space"] ? 1 : 0) - (keys["ControlLeft"] ? 1 : 0) - joyL.y;
+          const yawIn = (keys["KeyQ"] ? 1 : 0) - (keys["KeyE"] ? 1 : 0) - joyL.x;
+          const fwdIn = (keys["KeyW"] || keys["ArrowUp"] ? 1 : 0) - (keys["KeyS"] || keys["ArrowDown"] ? 1 : 0) - joyR.y;
+          const strIn = (keys["KeyD"] || keys["ArrowRight"] ? 1 : 0) - (keys["KeyA"] || keys["ArrowLeft"] ? 1 : 0) + joyR.x;
+
+          yaw += yawIn * spec.turnRate * dt;
+          pitch = THREE.MathUtils.lerp(pitch, -fwdIn * (currentType === "drone" ? 0.34 : 0.28), 7 * dt);
+          roll = THREE.MathUtils.lerp(roll, -strIn * (currentType === "drone" ? 0.36 : 0.45), 7 * dt);
+
+          fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+          rgt.set(Math.cos(yaw), 0, -Math.sin(yaw));
+
+          vel.addScaledVector(fwd, fwdIn * spec.accel * boost * dt);
+          vel.addScaledVector(rgt, strIn * spec.accel * 0.85 * dt);
+          vel.y += thr * spec.climbRate * dt;
+
+          // Sürüklenme & Maks Hız
+          vel.multiplyScalar(Math.pow(spec.drag, dt));
+          const maxS = spec.maxSpeed * boost;
+          if (vel.length() > maxS) vel.setLength(maxS);
+
+          player.position.addScaledVector(vel, dt);
+
+          // Sınırlar
+          if (player.position.y < 1.0) { player.position.y = 1.0; if (vel.y < 0) vel.y = 0; }
+          if (player.position.y > 260) { player.position.y = 260; vel.y = 0; }
+
+          // Yumuşak bina çarpışması
+          for (let i = 0; i < buildings.length; i++) {
+            const b = buildings[i];
+            if (player.position.y < b.h + 1.2) {
+              const dx = player.position.x - b.x;
+              const dz = player.position.z - b.z;
+              if (Math.abs(dx) < b.hw + 2.2 && Math.abs(dz) < b.hd + 2.2) {
+                player.position.x += dx > 0 ? 0.6 : -0.6;
+                player.position.z += dz > 0 ? 0.6 : -0.6;
+                vel.x *= -0.25; vel.z *= -0.25;
               }
-            });
-            m.ttl = 0;
+            }
           }
-          if (m.ttl <= 0) { scene.remove(m.mesh); munitions.splice(i, 1); }
+
+          player.rotation.order = "YXZ";
+          player.rotation.y = yaw;
+          player.rotation.x = pitch;
+          player.rotation.z = roll;
+
+          const spd = vel.length();
+          if (currentType === "drone") {
+            const rpm = 22 + spd * 1.4;
+            for (let i = 0; i < rotors.length; i++) rotors[i].rotation.y += (i % 2 ? -1 : 1) * rpm * dt;
+          }
+
+          if (osc && gain && soundOn) {
+            osc.frequency.value = (currentType === "drone" ? 85 : 55) + spd * 2.2;
+            gain.gain.value = 0.025 + Math.min(0.055, spd * 0.0007);
+          }
+
+          // Halkalar
+          for (let i = 0; i < rings.length; i++) {
+            const r = rings[i];
+            r.mesh.rotation.z += dt * 0.7;
+            if (!r.passed && player.position.distanceTo(r.mesh.position) < 9.5) {
+              r.passed = true;
+              r.mesh.material.color.setHex(0x22c55e);
+              ringCount++;
+              toast.style.opacity = "1";
+              setTimeout(() => { toast.style.opacity = "0"; }, 1200);
+            }
+          }
+
+          // En yakın bölge adı
+          let nearest = zones[0], nd = 99999;
+          for (const z of zones) {
+            const d = Math.hypot(player.position.x - z.x, player.position.z - z.z);
+            if (d < nd) { nd = d; nearest = z; }
+          }
+          zoneBanner.textContent = `Bölge: ${nearest.name} (${Math.round(nd)} m)`;
+
+          document.getElementById("val-speed").textContent = `${Math.round(spd * 3.6)} km/s`;
+          document.getElementById("val-alt").textContent = `${Math.round(player.position.y - 1)} m`;
+          document.getElementById("val-rings").textContent = `${ringCount}/${rings.length}`;
         }
 
-        for (let i = bursts.length - 1; i >= 0; i--) {
-          const b = bursts[i];
-          b.ttl -= dt;
-          b.mesh.scale.addScalar(dt * 12);
-          b.mesh.material.opacity = Math.max(0, b.ttl / 0.7);
-          if (b.ttl <= 0) { scene.remove(b.mesh); bursts.splice(i, 1); }
+        // Kamera (Yumuşak sönümleme, sıfır titreme)
+        if (camMode === "TPS") {
+          const off = new THREE.Vector3(0, spec.camY, spec.camDist).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+          targetCam.copy(player.position).add(off);
+          targetLook.set(player.position.x, player.position.y + 0.8, player.position.z);
+          smoothCamPos.lerp(targetCam, 1 - Math.exp(-8 * dt));
+          smoothLookAt.lerp(targetLook, 1 - Math.exp(-12 * dt));
+          camera.position.copy(smoothCamPos);
+          camera.lookAt(smoothLookAt);
+        } else {
+          const fpvOff = new THREE.Vector3(0, 0.5, -1.6).applyEuler(player.rotation);
+          camera.position.copy(player.position).add(fpvOff);
+          camera.rotation.copy(player.rotation);
         }
 
-        document.getElementById("h-spd").textContent = `${vel.length().toFixed(0)}`;
-        document.getElementById("h-alt").textContent = `${(player.position.y - 1.5).toFixed(0)}`;
+        renderer.render(scene, camera);
       }
+      animate();
 
-      if (camMode === "TPS") {
-        const off = new THREE.Vector3(0, 6.2, 15.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-        camera.position.lerp(player.position.clone().add(off), 0.14);
-        camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
-      } else {
-        camera.position.copy(player.position);
-        camera.rotation.copy(player.rotation);
-      }
-
-      drawRadar();
-      renderer.render(scene, camera);
-    }
-
-    animate();
-    addEventListener("resize", () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
-    });
-  })();
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    })();
   </script>
 </body>
 </html>
